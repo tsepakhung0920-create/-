@@ -1,313 +1,109 @@
-const PASS_HASH = "4178115f092c11bb72e3f6e49e840d20b34133e3281d7fc32e59f2a5b65934c4";
-const REQUIRE_PASSWORD_EVERY_TIME = false; // true = 每次操作都再問密碼；false = 同分頁驗證一次後暫存
-
-const STORAGE_KEYS = {
-  shapes: "tc_shapes_v3",
-  zones: "tc_zones_v5",
-  contacts: "tc_contacts_v3"
-};
-const LEGACY_KEYS = ["tc_shapes_v1", "tc_shapes_v2", "tc_zones_v4", "tc_contacts_v2"];
-
-const map = L.map("map").setView([22.2995, 113.9585], 15);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution: "&copy; OpenStreetMap"
-}).addTo(map);
-
-const shapeGroup = L.featureGroup().addTo(map);
-let zones = [];
-let contacts = [];
-let unlocked = false;
-let authVerified = false;
-let followGps = true;
-let gpsWatchId = null;
-let gpsMarker = null;
-
-map.pm.addControls({
-  position: "topleft",
-  drawMarker: true,
-  drawPolyline: true,
-  drawPolygon: true,
-  drawCircle: false,
-  drawCircleMarker: false,
-  drawRectangle: false,
-  editMode: true,
-  dragMode: true,
-  removalMode: true
-});
-
-async function sha256Hex(text) {
-  if (!window.crypto || !window.crypto.subtle) {
-    alert("此瀏覽器不支援 SHA-256 驗證，請改用 HTTPS 或較新瀏覽器。");
-    return "";
-  }
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf))
-    .map(function (b) { return b.toString(16).padStart(2, "0"); })
-    .join("");
-}
-
-async function requirePassword(actionLabel) {
-  if (!REQUIRE_PASSWORD_EVERY_TIME && authVerified) return true;
-  if (!PASS_HASH) {
-    alert("尚未設定 PASS_HASH，已暫停操作。");
-    return false;
-  }
-  const input = window.prompt("請輸入密碼以進行「" + actionLabel + "」：");
-  if (input === null) return false;
-  const hash = await sha256Hex(input);
-  if (hash !== PASS_HASH.trim().toLowerCase()) {
-    alert("密碼錯誤");
-    return false;
-  }
-  authVerified = true;
-  return true;
-}
-
-function applyLock() {
-  document.body.classList.toggle("unlocked", unlocked);
-  const lockBtn = document.getElementById("btnLock");
-  if (lockBtn) lockBtn.textContent = unlocked ? "鎖定唯讀" : "解鎖編輯";
-  if (!unlocked) {
-    map.pm.disableGlobalEditMode();
-    map.pm.disableGlobalDragMode();
-    map.pm.disableGlobalRemovalMode();
-    map.pm.disableDraw();
-  }
-  updateStatus();
-}
-
-function updateStatus(gpsText) {
-  const gps = gpsText || (gpsWatchId !== null ? "已啟動" : "未啟動");
-  const mode = unlocked ? "編輯" : "唯讀";
-  const el = document.getElementById("statusBar");
-  if (el) el.textContent = "GPS：" + gps + " | 模式：" + mode;
-}
-
-function saveShapes() {
-  try {
-    localStorage.setItem(STORAGE_KEYS.shapes, JSON.stringify(shapeGroup.toGeoJSON()));
-  } catch (err) {
-    console.warn("saveShapes error:", err);
-  }
-}
-
-function saveZones() {
-  try {
-    localStorage.setItem(STORAGE_KEYS.zones, JSON.stringify(zones));
-  } catch (err) {
-    console.warn("saveZones error:", err);
-  }
-}
-
-function saveContacts() {
-  try {
-    localStorage.setItem(STORAGE_KEYS.contacts, JSON.stringify(contacts));
-  } catch (err) {
-    console.warn("saveContacts error:", err);
-  }
-}
-
-function clearShapes() {
-  shapeGroup.clearLayers();
-}
-
-function loadShapes(geoJson) {
-  if (!geoJson || geoJson.type !== "FeatureCollection" || !Array.isArray(geoJson.features)) return;
-  L.geoJSON(geoJson, {
-    style: function (feature) {
-      const color = (feature && feature.properties && feature.properties.color) || "#1698a2";
-      return { color: color, fillColor: color, fillOpacity: 0.25, weight: 2 };
-    },
-    pointToLayer: function (feature, latlng) {
-      const label = feature && feature.properties && feature.properties.label;
-      const marker = L.circleMarker(latlng, { radius: 7, color: "#dc2626", fillOpacity: 0.9 });
-      if (label) marker.bindPopup(String(label));
-      return marker;
-    },
-    onEachFeature: function (feature, lyr) {
-      const label = feature && feature.properties && feature.properties.label;
-      if (label && !(lyr instanceof L.CircleMarker)) lyr.bindPopup(String(label));
-      shapeGroup.addLayer(lyr);
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>東涌及東涌東戰術地圖</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.css" />
+  <style>
+    html, body, #map { height: 100%; margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body:not(.unlocked) .leaflet-pm-toolbar { display: none !important; }
+    .toolbar {
+      position: fixed; top: 12px; left: 54px; z-index: 1000;
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
     }
-  });
-}
-
-function renderZones() {
-  const box = document.getElementById("zonesList");
-  if (!box) return;
-  if (!zones.length) {
-    box.innerHTML = '<div class="card">暫無區域資料</div>';
-    return;
-  }
-  box.innerHTML = zones.map(function (z) {
-    return '<div class="card"><strong>' + (z.name || "未命名區域") + "</strong><div>" + (z.note || "") + "</div></div>";
-  }).join("");
-}
-
-function renderContacts() {
-  const box = document.getElementById("contactsList");
-  if (!box) return;
-  if (!contacts.length) {
-    box.innerHTML = '<div class="card">暫無聯絡資料</div>';
-    return;
-  }
-  box.innerHTML = contacts.map(function (c) {
-    return '<div class="card"><strong>' + (c.name || "聯絡人") + "</strong><div>" + (c.phone || "") + "</div></div>";
-  }).join("");
-}
-
-function purgeLegacyStorage() {
-  LEGACY_KEYS.forEach(function (key) {
-    try { localStorage.removeItem(key); } catch (err) {}
-  });
-}
-
-async function initSharedData() {
-  purgeLegacyStorage();
-  try {
-    const res = await fetch("./data.json?t=" + Date.now(), { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-
-    zones = Array.isArray(data.zones) ? data.zones : [];
-    contacts = Array.isArray(data.contacts) ? data.contacts : [];
-    saveZones();
-    saveContacts();
-    renderZones();
-    renderContacts();
-
-    clearShapes();
-    if (data.shapes) {
-      loadShapes(data.shapes);
-      saveShapes();
-      const bounds = shapeGroup.getBounds();
-      if (bounds.isValid()) map.fitBounds(bounds.pad(0.1));
+    .btn {
+      padding: 8px 12px; border: none; border-radius: 8px;
+      background: #0f172a; color: #fff; font-size: 13px; cursor: pointer;
     }
-  } catch (err) {
-    console.warn("initSharedData fallback:", err);
-    renderZones();
-    renderContacts();
-  }
-}
-
-map.on("pm:create", function (e) {
-  if (!unlocked) {
-    if (e.layer) map.removeLayer(e.layer);
-    return;
-  }
-  if (e.layer) shapeGroup.addLayer(e.layer);
-  saveShapes();
-});
-
-map.on("pm:remove", function (e) {
-  if (!unlocked) return;
-  if (e.layer) shapeGroup.removeLayer(e.layer);
-  saveShapes();
-});
-
-map.on("pm:edit", function () {
-  if (unlocked) saveShapes();
-});
-
-map.on("pm:cut", function () {
-  if (unlocked) saveShapes();
-});
-
-document.getElementById("btnLock").addEventListener("click", async function () {
-  if (!unlocked) {
-    const ok = await requirePassword("解鎖編輯");
-    if (!ok) return;
-    unlocked = true;
-  } else {
-    unlocked = false;
-  }
-  applyLock();
-});
-
-document.getElementById("btnDrawer").addEventListener("click", function () {
-  document.getElementById("drawer").classList.toggle("open");
-});
-
-document.getElementById("btnFollow").addEventListener("click", function () {
-  followGps = !followGps;
-  this.textContent = followGps ? "跟隨：開" : "跟隨：關";
-});
-
-document.getElementById("btnGps").addEventListener("click", function () {
-  if (!navigator.geolocation) return;
-  if (gpsWatchId !== null) {
-    navigator.geolocation.clearWatch(gpsWatchId);
-    gpsWatchId = null;
-    this.classList.remove("active");
-    updateStatus("已停止");
-    return;
-  }
-  this.classList.add("active");
-  gpsWatchId = navigator.geolocation.watchPosition(function (pos) {
-    const latlng = [pos.coords.latitude, pos.coords.longitude];
-    if (!gpsMarker) {
-      gpsMarker = L.circleMarker(latlng, { radius: 8, color: "#2563eb", fillOpacity: 0.9 }).addTo(map);
-    } else {
-      gpsMarker.setLatLng(latlng);
+    .btn.secondary { background: #334155; }
+    .btn.active { background: #16a34a; }
+    .drawer {
+      position: fixed; top: 0; right: -360px; width: 340px; max-width: 92vw;
+      height: 100%; background: #fff; z-index: 1001;
+      box-shadow: -4px 0 18px rgba(0, 0, 0, 0.18);
+      padding: 14px; box-sizing: border-box; transition: right 0.2s ease;
+      overflow-y: auto;
     }
-    if (followGps) map.setView(latlng, Math.max(map.getZoom(), 16));
-    updateStatus("定位中");
-  }, function () {
-    updateStatus("定位失敗");
-  }, { enableHighAccuracy: true });
-});
-
-document.getElementById("btnExport").addEventListener("click", async function () {
-  const ok = await requirePassword("匯出資料");
-  if (!ok) return;
-  const payload = {
-    zones: zones,
-    contacts: contacts,
-    shapes: shapeGroup.toGeoJSON()
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "data.json";
-  a.click();
-  URL.revokeObjectURL(url);
-});
-
-document.getElementById("btnImport").addEventListener("click", async function () {
-  const ok = await requirePassword("匯入 JSON");
-  if (!ok) return;
-  document.getElementById("fileInput").click();
-});
-
-document.getElementById("fileInput").addEventListener("change", function (ev) {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function () {
-    try {
-      const data = JSON.parse(String(reader.result || "{}"));
-      zones = Array.isArray(data.zones) ? data.zones : [];
-      contacts = Array.isArray(data.contacts) ? data.contacts : [];
-      saveZones();
-      saveContacts();
-      renderZones();
-      renderContacts();
-      clearShapes();
-      if (data.shapes) {
-        loadShapes(data.shapes);
-        saveShapes();
-      }
-      alert("匯入完成");
-    } catch (err) {
-      alert("JSON 格式無效");
-    } finally {
-      ev.target.value = "";
+    .drawer.open { right: 0; }
+    .status {
+      position: fixed; right: 12px; bottom: 12px; z-index: 1000;
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      padding: 6px 10px; border-radius: 6px; font-size: 12px;
     }
-  };
-  reader.readAsText(file);
-});
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; margin-bottom: 8px; font-size: 13px; }
 
-applyLock();
-initSharedData();
+    /* 密碼驗證彈窗 */
+    .auth-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      z-index: 3000; display: none; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .auth-backdrop.open { display: flex; }
+    .auth-box {
+      width: 100%; max-width: 340px; background: #fff; border-radius: 12px;
+      padding: 18px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+    }
+    .auth-box h3 { margin: 0 0 6px; font-size: 16px; color: #0f172a; }
+    .auth-box p { margin: 0 0 12px; font-size: 13px; color: #475569; }
+    .auth-box input {
+      width: 100%; box-sizing: border-box; padding: 10px 12px;
+      border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px;
+      margin-bottom: 10px;
+    }
+    .auth-error { color: #dc2626; font-size: 12px; min-height: 18px; margin-bottom: 8px; }
+    .auth-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="toolbar">
+    <button class="btn" id="btnGps" type="button">實時定位</button>
+    <button class="btn secondary" id="btnFollow" type="button">跟隨：開</button>
+    <button class="btn secondary" id="btnLock" type="button">解鎖編輯</button>
+    <button class="btn secondary" id="btnDrawer" type="button">目錄</button>
+    <button class="btn secondary" id="btnExport" type="button">匯出資料</button>
+    <button class="btn secondary" id="btnImport" type="button">匯入 JSON</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden />
+  </div>
+
+  <aside class="drawer" id="drawer">
+    <h3>區域與聯絡目錄</h3>
+    <div id="zonesList"></div>
+    <div id="contactsList"></div>
+  </aside>
+
+  <div class="status" id="statusBar">GPS：未啟動 | 模式：唯讀</div>
+
+  <div class="auth-backdrop" id="authModal" aria-hidden="true">
+    <div class="auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <h3 id="authTitle">需要密碼驗證</h3>
+      <p id="authDesc">請輸入密碼以繼續操作。</p>
+      <input type="password" id="authInput" autocomplete="current-password" placeholder="輸入密碼" />
+      <div class="auth-error" id="authError"></div>
+      <div class="auth-actions">
+        <button class="btn secondary" id="authCancel" type="button">取消</button>
+        <button class="btn" id="authConfirm" type="button">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.min.js"></script>
+  <script>
+    const PASS_HASH = "4178115f092c11bb72e3f6e49e840d20b34133e3281d7fc32e59f2a5b65934c4";
+    const REQUIRE_PASSWORD_EVERY_TIME = true; // 每次編輯/輸入/輸出都必須過密碼
+
+    const STORAGE_KEYS = {
+      shapes: "tc_shapes_v3",
+      zones: "tc_zones_v5",
+      contacts: "tc_contacts_v3"
+    };
+    const LEGACY_KEYS = ["tc_shapes_v1", "tc_shapes_v2", "tc_zones_v4", "tc_contacts_v2"];
+
+    const map = L.map("map").setView([22.2995, 113.9585], 15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy;
