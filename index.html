@@ -19,91 +19,614 @@
     }
     .btn.secondary { background: #334155; }
     .btn.active { background: #16a34a; }
+    .btn.danger { background: #b91c1c; }
+    .btn.small { padding: 4px 8px; font-size: 12px; }
+    .color-picker-wrap {
+      display: none; align-items: center; gap: 6px;
+      background: #fff; padding: 4px 8px; border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15); font-size: 12px; font-weight: 600; color: #0f172a;
+    }
+    body.unlocked .color-picker-wrap { display: flex; }
+    .color-picker-wrap input[type="color"] {
+      width: 28px; height: 24px; border: none; padding: 0; background: none; cursor: pointer;
+    }
     .drawer {
       position: fixed; top: 0; right: -360px; width: 340px; max-width: 92vw;
-      height: 100%; background: #fff; z-index: 1001;
-      box-shadow: -4px 0 18px rgba(0, 0, 0, 0.18);
-      padding: 14px; box-sizing: border-box; transition: right 0.2s ease;
-      overflow-y: auto;
+      height: 100%; background: #fff; z-index: 1001; box-shadow: -4px 0 18px rgba(0,0,0,.18);
+      padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;
+      transition: right .2s ease;
     }
     .drawer.open { right: 0; }
-    .status {
-      position: fixed; right: 12px; bottom: 12px; z-index: 1000;
-      background: rgba(15, 23, 42, 0.88); color: #fff;
-      padding: 6px 10px; border-radius: 6px; font-size: 12px;
+    .tabs { display: flex; gap: 6px; }
+    .tab-btn {
+      flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px;
+      background: #f8fafc; color: #0f172a; font-size: 13px; cursor: pointer; font-weight: 600;
     }
-    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; margin-bottom: 8px; font-size: 13px; }
-
-    /* 密碼驗證彈窗 */
-    .auth-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
-      z-index: 3000; display: none; align-items: center; justify-content: center;
-      padding: 16px;
+    .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .item {
+      padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+      cursor: pointer; background: #fff; font-size: 14px;
     }
-    .auth-backdrop.open { display: flex; }
-    .auth-box {
-      width: 100%; max-width: 340px; background: #fff; border-radius: 12px;
-      padding: 18px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+    .item:hover { background: #f1f5f9; }
+    .contact-card {
+      padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc;
+      display: flex; flex-direction: column; gap: 4px;
     }
-    .auth-box h3 { margin: 0 0 6px; font-size: 16px; color: #0f172a; }
-    .auth-box p { margin: 0 0 12px; font-size: 13px; color: #475569; }
-    .auth-box input {
-      width: 100%; box-sizing: border-box; padding: 10px 12px;
-      border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px;
-      margin-bottom: 10px;
+    .contact-card .actions { display: flex; gap: 6px; margin-top: 6px; }
+    .panel {
+      position: fixed; bottom: 14px; left: 14px; z-index: 1000;
+      width: 360px; max-width: calc(100vw - 28px); max-height: 78vh; overflow-y: auto;
+      background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.2);
+      display: none; box-sizing: border-box;
     }
-    .auth-error { color: #dc2626; font-size: 12px; min-height: 18px; margin-bottom: 8px; }
-    .auth-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .panel.open { display: block; }
+    .panel label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-top: 6px; }
+    .panel input, .panel textarea {
+      width: 100%; box-sizing: border-box; margin: 2px 0 4px; padding: 6px 8px;
+      border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;
+    }
+    .panel input:disabled, .panel textarea:disabled { background: #f8fafc; color: #0f172a; }
+    .pdf-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+    .pin-label {
+      background: rgba(15, 23, 42, 0.9); color: #fff; border: none;
+      border-radius: 4px; padding: 2px 6px; font-size: 12px; font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0,0,0,.25);
+    }
+    .pin-label::before { border-top-color: rgba(15, 23, 42, 0.9); }
+    .status-bar {
+      position: fixed; bottom: 14px; right: 14px; z-index: 999;
+      background: rgba(15,23,42,.9); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12px;
+    }
   </style>
 </head>
 <body>
   <div id="map"></div>
 
   <div class="toolbar">
-    <button class="btn" id="btnGps" type="button">實時定位</button>
-    <button class="btn secondary" id="btnFollow" type="button">跟隨：開</button>
-    <button class="btn secondary" id="btnLock" type="button">解鎖編輯</button>
-    <button class="btn secondary" id="btnDrawer" type="button">目錄</button>
-    <button class="btn secondary" id="btnExport" type="button">匯出資料</button>
-    <button class="btn secondary" id="btnImport" type="button">匯入 JSON</button>
-    <input type="file" id="fileInput" accept=".json,application/json" hidden />
+    <button class="btn" id="gpsBtn">實時定位</button>
+    <button class="btn secondary" id="followBtn">跟隨：開</button>
+    <button class="btn secondary" id="lockBtn">解鎖編輯</button>
+    <div class="color-picker-wrap" title="選擇繪圖、定位針及區域顏色">
+      <span>顏色</span>
+      <input type="color" id="activeColor" value="#16a34a" />
+    </div>
+    <button class="btn secondary" id="addPinBtn" style="display:none;">新增座標點</button>
+    <button class="btn secondary" id="dirBtn">目錄</button>
+    <button class="btn secondary" id="exportBtn">匯出資料</button>
+    <button class="btn secondary" id="importBtn">匯入 JSON</button>
+    <input type="file" id="importFile" accept=".json" hidden />
   </div>
+
+  <div class="status-bar" id="statusBar">GPS：未啟動｜模式：唯讀</div>
 
   <aside class="drawer" id="drawer">
-    <h3>區域與聯絡目錄</h3>
-    <div id="zonesList"></div>
-    <div id="contactsList"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>目錄</strong>
+      <button class="btn secondary small" id="closeDrawer">✕</button>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tabZones">區域名稱</button>
+      <button class="tab-btn" id="tabContacts">其他聯絡人員</button>
+    </div>
+    <div id="zonesTabBody" style="display:flex;flex-direction:column;gap:8px;flex:1;overflow:hidden;">
+      <div id="dirList" style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1;"></div>
+    </div>
+    <div id="contactsTabBody" style="display:none;flex-direction:column;gap:8px;flex:1;overflow:hidden;">
+      <div id="contactForm" style="display:none;flex-direction:column;gap:6px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
+        <input id="cName" placeholder="人員名稱" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;" />
+        <input id="cMethod" placeholder="聯絡方法（電話／電郵等）" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;" />
+        <div style="display:flex;gap:6px;">
+          <button class="btn small" id="saveContactBtn">新增／更新</button>
+          <button class="btn secondary small" id="cancelContactBtn" style="display:none;">取消</button>
+        </div>
+      </div>
+      <div id="contactList" style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1;"></div>
+    </div>
   </aside>
 
-  <div class="status" id="statusBar">GPS：未啟動 | 模式：唯讀</div>
-
-  <div class="auth-backdrop" id="authModal" aria-hidden="true">
-    <div class="auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-      <h3 id="authTitle">需要密碼驗證</h3>
-      <p id="authDesc">請輸入密碼以繼續操作。</p>
-      <input type="password" id="authInput" autocomplete="current-password" placeholder="輸入密碼" />
-      <div class="auth-error" id="authError"></div>
-      <div class="auth-actions">
-        <button class="btn secondary" id="authCancel" type="button">取消</button>
-        <button class="btn" id="authConfirm" type="button">確認</button>
-      </div>
+  <section class="panel" id="zonePanel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <strong id="panelTitle">區域資料</strong>
+      <button class="btn secondary small" id="closePanel">✕</button>
     </div>
-  </div>
+    <label>區域名稱</label>
+    <input id="fCode" class="edit-field" disabled placeholder="例如：144區、57區" />
+    <label>發展用途</label>
+    <input id="fPurpose" class="edit-field" disabled />
+    <label>發展區擁有人</label>
+    <input id="fOwner" class="edit-field" disabled />
+    <label>緊急聯絡人</label>
+    <input id="fEmergencyName" class="edit-field" disabled />
+    <label>聯絡電話</label>
+    <input id="fPhone" class="edit-field" disabled />
+    <label>發展項目描述</label>
+    <textarea id="fDesc" rows="2" class="edit-field" disabled></textarea>
+    <label>預計竣工日期</label>
+    <input id="fCompletion" class="edit-field" disabled placeholder="例如：2028-06" />
+    <label>消防入水口位置</label>
+    <input id="fInlet" class="edit-field" disabled />
+    <label>消防泵位置</label>
+    <input id="fPump" class="edit-field" disabled />
+    <label>臨時閉路式輸水系統</label>
+    <input id="fClosedLoop" class="edit-field" disabled />
+    <label>臨時水缸</label>
+    <input id="fTempTank" class="edit-field" disabled />
+    <label>詳細資料 PDF（Google Drive／GitHub 連結）</label>
+    <div class="pdf-row">
+      <input id="fPdfUrl" class="edit-field" disabled placeholder="https://... 或 pdfs/area-144.pdf" style="margin:0;flex:1;" />
+      <button class="btn secondary small" id="openPdfBtn" type="button">開啟</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:10px;">
+      <button class="btn" id="saveZoneBtn" style="display:none;">儲存資料</button>
+      <button class="btn danger" id="delZoneBtn" style="display:none;">刪除此點</button>
+    </div>
+  </section>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.min.js"></script>
   <script>
-    const PASS_HASH = "4178115f092c11bb72e3f6e49e840d20b34133e3281d7fc32e59f2a5b65934c4";
-    const REQUIRE_PASSWORD_EVERY_TIME = true; // 每次編輯/輸入/輸出都必須過密碼
+    const ADMIN_HASH = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
+    let unlocked = false, placingPin = false, follow = true, watchId = null;
+    let activeZoneId = null, editingContactId = null;
+    let userMarker, accCircle, lastPos = null, lastTarget = null;
 
-    const STORAGE_KEYS = {
-      shapes: "tc_shapes_v3",
-      zones: "tc_zones_v5",
-      contacts: "tc_contacts_v3"
+    const colorInput = document.getElementById("activeColor");
+    function getCurrentColor() { return colorInput.value || "#16a34a"; }
+
+    const map = L.map("map").setView([22.293, 113.956], 15);
+    const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+    const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
+    L.control.layers({ "街道圖": osm, "衛星圖": sat }).addTo(map);
+
+    function createColoredPinIcon(color) {
+      return L.divIcon({
+        className: "custom-pin-icon",
+        html: `<svg width="28" height="36" viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg">
+                 <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z" fill="${color}" stroke="#0f172a" stroke-width="1.5"/>
+                 <circle cx="12" cy="11" r="4.5" fill="#ffffff"/>
+               </svg>`,
+        iconSize: [28, 36],
+        iconAnchor: [14, 36],
+        tooltipAnchor: [0, -34]
+      });
+    }
+
+    function applyGeomanStyle() {
+      const c = getCurrentColor();
+      map.pm.setGlobalOptions({
+        pathOptions: { color: c, fillColor: c, fillOpacity: 0.25, weight: 3 },
+        markerStyle: { icon: createColoredPinIcon(c) }
+      });
+    }
+
+    // 只初始化一次左排 Geoman 工具列；唯讀時用 CSS 隱藏，解鎖時顯示
+    map.pm.addControls({
+      position: "topleft",
+      drawMarker: true,
+      drawPolyline: true,
+      drawRectangle: true,
+      drawPolygon: true,
+      drawCircle: true,
+      drawText: true,
+      editMode: true,
+      dragMode: true,
+      rotateMode: true,
+      cutPolygon: true,
+      removalMode: true
+    });
+    applyGeomanStyle();
+    colorInput.addEventListener("input", applyGeomanStyle);
+
+    const shapeGroup = L.featureGroup().addTo(map);
+
+    function bindShapeInteractions(layer) {
+      if (layer instanceof L.Marker && !(layer.options && layer.options.pmIgnore)) {
+        const props = layer.feature && layer.feature.properties ? layer.feature.properties : {};
+        if (props.label) {
+          layer.bindTooltip(props.label, { permanent: true, direction: "top", className: "pin-label" });
+        }
+        layer.on("click", () => {
+          if (!unlocked || map.pm.globalRemovalModeEnabled()) return;
+          const currentLabel = (layer.feature && layer.feature.properties && layer.feature.properties.label) || "";
+          const nextLabel = prompt("修改定位針文字（留空可隱藏文字）：", currentLabel);
+          if (nextLabel === null) return;
+          const c = getCurrentColor();
+          layer.feature = layer.feature || { type: "Feature", properties: {} };
+          layer.feature.properties = { ...layer.feature.properties, label: nextLabel.trim(), color: c };
+          layer.setIcon(createColoredPinIcon(c));
+          layer.unbindTooltip();
+          if (nextLabel.trim()) {
+            layer.bindTooltip(nextLabel.trim(), { permanent: true, direction: "top", className: "pin-label" });
+          }
+          saveShapes();
+        });
+      }
+    }
+
+    function saveShapes() {
+      const features = [];
+      shapeGroup.eachLayer(layer => {
+        const gj = layer.toGeoJSON();
+        gj.properties = gj.properties || {};
+        if (layer.feature && layer.feature.properties) {
+          gj.properties = { ...gj.properties, ...layer.feature.properties };
+        }
+        if (layer.options && layer.options.color && !gj.properties.color) {
+          gj.properties.color = layer.options.color;
+        }
+        if (layer instanceof L.Circle) {
+          gj.properties.isCircle = true;
+          gj.properties.radius = layer.getRadius();
+        }
+        features.push(gj);
+      });
+      localStorage.setItem("tc_shapes_v2", JSON.stringify({ type: "FeatureCollection", features }));
+    }
+
+    function loadShapes(geoJsonData) {
+      shapeGroup.clearLayers();
+      if (!geoJsonData || !Array.isArray(geoJsonData.features)) return;
+      L.geoJSON(geoJsonData, {
+        style: f => {
+          const c = (f.properties && f.properties.color) || "#16a34a";
+          return { color: c, fillColor: c, fillOpacity: 0.25, weight: 3 };
+        },
+        pointToLayer: (f, latlng) => {
+          const p = f.properties || {};
+          const c = p.color || "#16a34a";
+          if (p.isCircle && p.radius) {
+            return L.circle(latlng, { radius: p.radius, color: c, fillColor: c, fillOpacity: 0.25, weight: 3 });
+          }
+          const m = L.marker(latlng, { icon: createColoredPinIcon(c) });
+          m.feature = { type: "Feature", properties: { ...p } };
+          return m;
+        },
+        onEachFeature: (f, layer) => {
+          layer.feature = { type: "Feature", properties: { ...(f.properties || {}) } };
+          bindShapeInteractions(layer);
+        }
+      }).eachLayer(l => shapeGroup.addLayer(l));
+    }
+
+    const savedShapes = localStorage.getItem("tc_shapes_v2");
+    if (savedShapes) {
+      try { loadShapes(JSON.parse(savedShapes)); } catch (e) {}
+    }
+
+    map.on("pm:create", e => {
+      if (!unlocked) { map.removeLayer(e.layer); return; }
+      const c = getCurrentColor();
+      e.layer.feature = e.layer.feature || { type: "Feature", properties: {} };
+      e.layer.feature.properties = { ...e.layer.feature.properties, color: c };
+
+      if (e.shape === "Marker" || e.layer instanceof L.Marker) {
+        const text = prompt("輸入定位針文字（可留空）：", "") || "";
+        e.layer.feature.properties.label = text.trim();
+        if (typeof e.layer.setIcon === "function") e.layer.setIcon(createColoredPinIcon(c));
+        bindShapeInteractions(e.layer);
+      } else if (e.layer.setStyle) {
+        e.layer.setStyle({ color: c, fillColor: c, fillOpacity: 0.25, weight: 3 });
+      }
+      shapeGroup.addLayer(e.layer);
+      saveShapes();
+    });
+    map.on("pm:edit pm:remove pm:cut pm:dragend pm:rotateend", () => { if (unlocked) saveShapes(); });
+
+    let zones = JSON.parse(localStorage.getItem("tc_zones_v5") || "[]");
+    let contacts = JSON.parse(localStorage.getItem("tc_contacts_v3") || "[]");
+    const markers = {};
+
+    function saveZones() { localStorage.setItem("tc_zones_v5", JSON.stringify(zones)); }
+    function saveContacts() { localStorage.setItem("tc_contacts_v3", JSON.stringify(contacts)); }
+
+    async function sha256(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function verifyPassword(actionLabel) {
+      const pw = prompt(`請輸入密碼以${actionLabel}：`);
+      if (!pw) return false;
+      if (await sha256(pw) === ADMIN_HASH) return true;
+      alert("密碼錯誤");
+      return false;
+    }
+
+    function renderZones() {
+      Object.values(markers).forEach(m => map.removeLayer(m));
+      zones.forEach(z => {
+        const c = z.color || "#f59e0b";
+        const m = L.circleMarker([z.lat, z.lng], { radius: 13, color: "#0f172a", fillColor: c, fillOpacity: 0.92 })
+          .bindTooltip(z.code || "未命名", { permanent: true, direction: "center" })
+          .on("click", (ev) => { L.DomEvent.stopPropagation(ev); openZone(z.id); })
+          .addTo(map);
+        markers[z.id] = m;
+      });
+      renderDir();
+    }
+
+    function openZone(id) {
+      const z = zones.find(x => x.id === id);
+      if (!z) return;
+      activeZoneId = id;
+      document.getElementById("panelTitle").textContent = z.code || "未命名區域";
+      document.getElementById("fCode").value = z.code || "";
+      document.getElementById("fPurpose").value = z.purpose || "";
+      document.getElementById("fOwner").value = z.owner || "";
+      document.getElementById("fEmergencyName").value = z.emergencyName || "";
+      document.getElementById("fPhone").value = z.phone || "";
+      document.getElementById("fDesc").value = z.desc || "";
+      document.getElementById("fCompletion").value = z.completion || "";
+      document.getElementById("fInlet").value = z.inlet || "";
+      document.getElementById("fPump").value = z.pump || "";
+      document.getElementById("fClosedLoop").value = z.closedLoop || "";
+      document.getElementById("fTempTank").value = z.tempTank || "";
+      document.getElementById("fPdfUrl").value = z.pdfUrl || "";
+      if (z.color) colorInput.value = z.color;
+      document.getElementById("openPdfBtn").disabled = !(z.pdfUrl && z.pdfUrl.trim());
+      document.getElementById("zonePanel").classList.add("open");
+      lastTarget = { lat: z.lat, lng: z.lng, code: z.code || "未命名" };
+      refreshStatus();
+    }
+
+    document.getElementById("openPdfBtn").onclick = () => {
+      const url = document.getElementById("fPdfUrl").value.trim();
+      if (!url) return;
+      window.open(url, "_blank", "noopener,noreferrer");
     };
-    const LEGACY_KEYS = ["tc_shapes_v1", "tc_shapes_v2", "tc_zones_v4", "tc_contacts_v2"];
 
-    const map = L.map("map").setView([22.2995, 113.9585], 15);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy;
+    map.on("click", (e) => {
+      if (!unlocked || !placingPin) return;
+      const newZone = {
+        id: "z_" + Date.now(), code: "", lat: e.latlng.lat, lng: e.latlng.lng,
+        color: getCurrentColor(),
+        purpose: "", owner: "", emergencyName: "", phone: "", desc: "",
+        completion: "", inlet: "", pump: "", closedLoop: "", tempTank: "", pdfUrl: ""
+      };
+      zones.push(newZone);
+      saveZones();
+      placingPin = false;
+      document.getElementById("addPinBtn").classList.remove("active");
+      renderZones();
+      openZone(newZone.id);
+    });
+
+    document.getElementById("saveZoneBtn").onclick = async () => {
+      if (!unlocked || !activeZoneId || !(await verifyPassword("儲存區域資料"))) return;
+      const z = zones.find(x => x.id === activeZoneId);
+      if (!z) return;
+      z.code = document.getElementById("fCode").value.trim();
+      z.color = getCurrentColor();
+      z.purpose = document.getElementById("fPurpose").value.trim();
+      z.owner = document.getElementById("fOwner").value.trim();
+      z.emergencyName = document.getElementById("fEmergencyName").value.trim();
+      z.phone = document.getElementById("fPhone").value.trim();
+      z.desc = document.getElementById("fDesc").value.trim();
+      z.completion = document.getElementById("fCompletion").value.trim();
+      z.inlet = document.getElementById("fInlet").value.trim();
+      z.pump = document.getElementById("fPump").value.trim();
+      z.closedLoop = document.getElementById("fClosedLoop").value.trim();
+      z.tempTank = document.getElementById("fTempTank").value.trim();
+      z.pdfUrl = document.getElementById("fPdfUrl").value.trim();
+      saveZones();
+      renderZones();
+      openZone(z.id);
+      alert("已儲存區域資料");
+    };
+
+    document.getElementById("delZoneBtn").onclick = async () => {
+      if (!unlocked || !activeZoneId || !(await verifyPassword("刪除此座標點"))) return;
+      zones = zones.filter(x => x.id !== activeZoneId);
+      activeZoneId = null;
+      saveZones();
+      renderZones();
+      document.getElementById("zonePanel").classList.remove("open");
+    };
+
+    function renderDir() {
+      const el = document.getElementById("dirList");
+      if (!zones.length) {
+        el.innerHTML = `<div style="color:#64748b;font-size:13px;padding:8px;">暫未有區域座標點。</div>`;
+        return;
+      }
+      el.innerHTML = zones.map(z => `<div class="item" data-id="${z.id}">${z.code || "未命名"}</div>`).join("");
+      el.querySelectorAll(".item").forEach(item => {
+        item.onclick = () => {
+          const z = zones.find(x => x.id === item.dataset.id);
+          if (!z) return;
+          map.flyTo([z.lat, z.lng], 17);
+          openZone(z.id);
+          document.getElementById("drawer").classList.remove("open");
+        };
+      });
+    }
+
+    function renderContacts() {
+      const el = document.getElementById("contactList");
+      if (!contacts.length) {
+        el.innerHTML = `<div style="color:#64748b;font-size:13px;padding:8px;">暫未有其他聯絡人員。</div>`;
+        return;
+      }
+      el.innerHTML = contacts.map(c => `
+        <div class="contact-card">
+          <strong>${c.name || "未命名"}</strong>
+          <span style="font-size:13px;color:#334155;">${c.method || ""}</span>
+          ${unlocked ? `<div class="actions">
+            <button class="btn secondary small edit-contact" data-id="${c.id}">修改</button>
+            <button class="btn danger small del-contact" data-id="${c.id}">刪除</button>
+          </div>` : ""}
+        </div>`).join("");
+      if (unlocked) {
+        el.querySelectorAll(".edit-contact").forEach(btn => {
+          btn.onclick = () => {
+            const c = contacts.find(x => x.id === btn.dataset.id);
+            if (!c) return;
+            editingContactId = c.id;
+            document.getElementById("cName").value = c.name;
+            document.getElementById("cMethod").value = c.method;
+            document.getElementById("saveContactBtn").textContent = "更新人員";
+            document.getElementById("cancelContactBtn").style.display = "inline-block";
+          };
+        });
+        el.querySelectorAll(".del-contact").forEach(btn => {
+          btn.onclick = async () => {
+            if (!(await verifyPassword("刪除聯絡人員"))) return;
+            contacts = contacts.filter(x => x.id !== btn.dataset.id);
+            saveContacts();
+            renderContacts();
+          };
+        });
+      }
+    }
+
+    document.getElementById("saveContactBtn").onclick = async () => {
+      if (!unlocked || !(await verifyPassword("儲存聯絡人員"))) return;
+      const name = document.getElementById("cName").value.trim();
+      const method = document.getElementById("cMethod").value.trim();
+      if (!name) { alert("請輸入人員名稱"); return; }
+      if (editingContactId) {
+        const c = contacts.find(x => x.id === editingContactId);
+        if (c) { c.name = name; c.method = method; }
+      } else {
+        contacts.push({ id: "c_" + Date.now(), name, method });
+      }
+      editingContactId = null;
+      document.getElementById("cName").value = "";
+      document.getElementById("cMethod").value = "";
+      document.getElementById("saveContactBtn").textContent = "新增／更新";
+      document.getElementById("cancelContactBtn").style.display = "none";
+      saveContacts();
+      renderContacts();
+    };
+    document.getElementById("cancelContactBtn").onclick = () => {
+      editingContactId = null;
+      document.getElementById("cName").value = "";
+      document.getElementById("cMethod").value = "";
+      document.getElementById("saveContactBtn").textContent = "新增／更新";
+      document.getElementById("cancelContactBtn").style.display = "none";
+    };
+
+    document.getElementById("tabZones").onclick = () => {
+      document.getElementById("tabZones").classList.add("active");
+      document.getElementById("tabContacts").classList.remove("active");
+      document.getElementById("zonesTabBody").style.display = "flex";
+      document.getElementById("contactsTabBody").style.display = "none";
+    };
+    document.getElementById("tabContacts").onclick = () => {
+      document.getElementById("tabContacts").classList.add("active");
+      document.getElementById("tabZones").classList.remove("active");
+      document.getElementById("zonesTabBody").style.display = "none";
+      document.getElementById("contactsTabBody").style.display = "flex";
+    };
+
+    function applyLock() {
+      document.body.classList.toggle("unlocked", unlocked);
+      document.querySelectorAll(".edit-field").forEach(el => el.disabled = !unlocked);
+      document.getElementById("saveZoneBtn").style.display = unlocked ? "inline-block" : "none";
+      document.getElementById("delZoneBtn").style.display = unlocked ? "inline-block" : "none";
+      document.getElementById("addPinBtn").style.display = unlocked ? "inline-block" : "none";
+      document.getElementById("contactForm").style.display = unlocked ? "flex" : "none";
+      if (!unlocked) {
+        placingPin = false;
+        editingContactId = null;
+        document.getElementById("addPinBtn").classList.remove("active");
+        map.pm.disableDraw();
+        map.pm.disableGlobalEditMode();
+        map.pm.disableGlobalDragMode();
+        map.pm.disableGlobalRotateMode();
+        map.pm.disableGlobalRemovalMode();
+        map.pm.disableGlobalCutMode();
+      }
+      document.getElementById("lockBtn").textContent = unlocked ? "鎖定編輯" : "解鎖編輯";
+      document.getElementById("lockBtn").classList.toggle("active", unlocked);
+      renderContacts();
+      refreshStatus();
+    }
+
+    document.getElementById("addPinBtn").onclick = () => {
+      if (!unlocked) return;
+      placingPin = !placingPin;
+      document.getElementById("addPinBtn").classList.toggle("active", placingPin);
+      refreshStatus();
+    };
+    document.getElementById("lockBtn").onclick = async () => {
+      if (unlocked) { unlocked = false; applyLock(); return; }
+      if (await verifyPassword("解鎖編輯")) { unlocked = true; applyLock(); }
+    };
+
+    function distMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    function refreshStatus() {
+      let msg = `GPS：${watchId ? "已啟用" : "未啟動"}｜模式：${unlocked ? (placingPin ? "點地圖新增座標點" : "已解鎖") : "唯讀"}`;
+      if (lastPos && lastTarget) {
+        const d = Math.round(distMeters(lastPos.lat, lastPos.lng, lastTarget.lat, lastTarget.lng));
+        msg += `｜距 ${lastTarget.code}：${d}m${d <= 40 ? "（已到達）" : ""}`;
+      }
+      document.getElementById("statusBar").textContent = msg;
+    }
+
+    document.getElementById("gpsBtn").onclick = () => {
+      if (watchId) { navigator.geolocation.clearWatch(watchId); watchId = null; refreshStatus(); return; }
+      watchId = navigator.geolocation.watchPosition(p => {
+        const { latitude: lat, longitude: lng, accuracy } = p.coords;
+        lastPos = { lat, lng };
+        if (!userMarker) {
+          userMarker = L.circleMarker([lat, lng], { radius: 8, color: "#fff", fillColor: "#2563eb", fillOpacity: 1 }).addTo(map);
+          accCircle = L.circle([lat, lng], { radius: accuracy, color: "#2563eb", fillOpacity: 0.15 }).addTo(map);
+        } else {
+          userMarker.setLatLng([lat, lng]);
+          accCircle.setLatLng([lat, lng]).setRadius(accuracy);
+        }
+        if (follow) map.panTo([lat, lng]);
+        refreshStatus();
+      }, e => alert("定位失敗：" + e.message), { enableHighAccuracy: true, maximumAge: 0 });
+      refreshStatus();
+    };
+    document.getElementById("followBtn").onclick = e => { follow = !follow; e.target.textContent = `跟隨：${follow ? "開" : "關"}`; };
+    document.getElementById("dirBtn").onclick = () => document.getElementById("drawer").classList.add("open");
+    document.getElementById("closeDrawer").onclick = () => document.getElementById("drawer").classList.remove("open");
+    document.getElementById("closePanel").onclick = () => document.getElementById("zonePanel").classList.remove("open");
+
+    document.getElementById("exportBtn").onclick = async () => {
+      if (!(await verifyPassword("匯出資料"))) return;
+      saveShapes();
+      const shapesObj = JSON.parse(localStorage.getItem("tc_shapes_v2") || '{"type":"FeatureCollection","features":[]}');
+      const blob = new Blob([JSON.stringify({ zones, contacts, shapes: shapesObj }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "tung-chung-map-data.json";
+      a.click();
+    };
+    document.getElementById("importBtn").onclick = async () => {
+      if (!(await verifyPassword("匯入 JSON"))) return;
+      document.getElementById("importFile").value = "";
+      document.getElementById("importFile").click();
+    };
+    document.getElementById("importFile").onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.zones)) { zones = data.zones; saveZones(); renderZones(); }
+          if (Array.isArray(data.contacts)) { contacts = data.contacts; saveContacts(); renderContacts(); }
+          if (data.shapes) {
+            loadShapes(data.shapes);
+            saveShapes();
+          }
+          alert("匯入完成");
+        } catch (err) { alert("JSON 格式無效"); }
+      };
+      reader.readAsText(file);
+    };
+
+    renderZones();
+    renderContacts();
+    applyLock();
+  </script>
+</body>
+</html>
