@@ -83,17 +83,17 @@
   <div id="map"></div>
 
   <div class="toolbar">
-    <button class="btn" id="gpsBtn">實時定位</button>
-    <button class="btn secondary" id="followBtn">跟隨：開</button>
-    <button class="btn secondary" id="lockBtn">解鎖編輯</button>
+    <button class="btn" id="gpsBtn" type="button">實時定位</button>
+    <button class="btn secondary" id="followBtn" type="button">跟隨：開</button>
+    <button class="btn secondary" id="lockBtn" type="button">解鎖編輯</button>
     <div class="color-picker-wrap" title="選擇繪圖、定位針及區域顏色">
       <span>顏色</span>
       <input type="color" id="activeColor" value="#16a34a" />
     </div>
-    <button class="btn secondary" id="addPinBtn" style="display:none;">新增座標點</button>
-    <button class="btn secondary" id="dirBtn">目錄</button>
-    <button class="btn secondary" id="exportBtn">匯出資料</button>
-    <button class="btn secondary" id="importBtn">匯入 JSON</button>
+    <button class="btn secondary" id="addPinBtn" type="button" style="display:none;">新增座標點</button>
+    <button class="btn secondary" id="dirBtn" type="button">目錄</button>
+    <button class="btn secondary" id="exportBtn" type="button">匯出資料</button>
+    <button class="btn secondary" id="importBtn" type="button">匯入 JSON</button>
     <input type="file" id="importFile" accept=".json" hidden />
   </div>
 
@@ -102,11 +102,11 @@
   <aside class="drawer" id="drawer">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <strong>目錄</strong>
-      <button class="btn secondary small" id="closeDrawer">✕</button>
+      <button class="btn secondary small" id="closeDrawer" type="button">✕</button>
     </div>
     <div class="tabs">
-      <button class="tab-btn active" id="tabZones">區域名稱</button>
-      <button class="tab-btn" id="tabContacts">其他聯絡人員</button>
+      <button class="tab-btn active" id="tabZones" type="button">區域名稱</button>
+      <button class="tab-btn" id="tabContacts" type="button">其他聯絡人員</button>
     </div>
     <div id="zonesTabBody" style="display:flex;flex-direction:column;gap:8px;flex:1;overflow:hidden;">
       <div id="dirList" style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1;"></div>
@@ -116,8 +116,8 @@
         <input id="cName" placeholder="人員名稱" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;" />
         <input id="cMethod" placeholder="聯絡方法（電話／電郵等）" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;" />
         <div style="display:flex;gap:6px;">
-          <button class="btn small" id="saveContactBtn">新增／更新</button>
-          <button class="btn secondary small" id="cancelContactBtn" style="display:none;">取消</button>
+          <button class="btn small" id="saveContactBtn" type="button">新增／更新</button>
+          <button class="btn secondary small" id="cancelContactBtn" type="button" style="display:none;">取消</button>
         </div>
       </div>
       <div id="contactList" style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1;"></div>
@@ -127,7 +127,7 @@
   <section class="panel" id="zonePanel">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
       <strong id="panelTitle">區域資料</strong>
-      <button class="btn secondary small" id="closePanel">✕</button>
+      <button class="btn secondary small" id="closePanel" type="button">✕</button>
     </div>
     <label>區域名稱</label>
     <input id="fCode" class="edit-field" disabled placeholder="例如：144區、57區" />
@@ -157,15 +157,16 @@
       <button class="btn secondary small" id="openPdfBtn" type="button">開啟</button>
     </div>
     <div style="display:flex;gap:6px;margin-top:10px;">
-      <button class="btn" id="saveZoneBtn" style="display:none;">儲存資料</button>
-      <button class="btn danger" id="delZoneBtn" style="display:none;">刪除此點</button>
+      <button class="btn" id="saveZoneBtn" type="button" style="display:none;">儲存資料</button>
+      <button class="btn danger" id="delZoneBtn" type="button" style="display:none;">刪除此點</button>
     </div>
   </section>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.min.js"></script>
   <script>
-    const ADMIN_HASH = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
+    // 998877 的 SHA-256；若要改回你原本貼嘅 123456 雜湊，可替換下面字串
+    const ADMIN_HASH = "4178115f092c11bb72e3f6e49e840d20b34133e3281d7fc32e59f2a5b65934c4";
     let unlocked = false, placingPin = false, follow = true, watchId = null;
     let activeZoneId = null, editingContactId = null;
     let userMarker, accCircle, lastPos = null, lastTarget = null;
@@ -199,7 +200,6 @@
       });
     }
 
-    // 只初始化一次左排 Geoman 工具列；唯讀時用 CSS 隱藏，解鎖時顯示
     map.pm.addControls({
       position: "topleft",
       drawMarker: true,
@@ -451,8 +451,8 @@
           <strong>${c.name || "未命名"}</strong>
           <span style="font-size:13px;color:#334155;">${c.method || ""}</span>
           ${unlocked ? `<div class="actions">
-            <button class="btn secondary small edit-contact" data-id="${c.id}">修改</button>
-            <button class="btn danger small del-contact" data-id="${c.id}">刪除</button>
+            <button class="btn secondary small edit-contact" data-id="${c.id}" type="button">修改</button>
+            <button class="btn danger small del-contact" data-id="${c.id}" type="button">刪除</button>
           </div>` : ""}
         </div>`).join("");
       if (unlocked) {
@@ -536,7 +536,7 @@
         map.pm.disableGlobalRemovalMode();
         map.pm.disableGlobalCutMode();
       }
-      document.getElementById("lockBtn").textContent = unlocked ? "鎖定編輯" : "解鎖編輯";
+      document.getElementById("lockBtn").textContent = unlocked ? "鎖定唯讀" : "解鎖編輯";
       document.getElementById("lockBtn").classList.toggle("active", unlocked);
       renderContacts();
       refreshStatus();
@@ -597,7 +597,7 @@
       const blob = new Blob([JSON.stringify({ zones, contacts, shapes: shapesObj }, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "tung-chung-map-data.json";
+      a.download = "data.json";
       a.click();
     };
     document.getElementById("importBtn").onclick = async () => {
@@ -612,21 +612,35 @@
       reader.onload = () => {
         try {
           const data = JSON.parse(reader.result);
-          if (Array.isArray(data.zones)) { zones = data.zones; saveZones(); renderZones(); }
-          if (Array.isArray(data.contacts)) { contacts = data.contacts; saveContacts(); renderContacts(); }
+          if (Array.isArray(data.zones)) { zones = data.zones; saveZones(); }
+          if (Array.isArray(data.contacts)) { contacts = data.contacts; saveContacts(); }
           if (data.shapes) {
             loadShapes(data.shapes);
             saveShapes();
           }
+          renderZones();
+          renderContacts();
           alert("匯入完成");
         } catch (err) { alert("JSON 格式無效"); }
       };
       reader.readAsText(file);
     };
 
-    renderZones();
-    renderContacts();
-    applyLock();
+    async function loadSharedDataOnBoot() {
+      try {
+        const res = await fetch("./data.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.zones)) { zones = data.zones; saveZones(); }
+        if (Array.isArray(data.contacts)) { contacts = data.contacts; saveContacts(); }
+        if (data.shapes) { loadShapes(data.shapes); saveShapes(); }
+      } catch (e) {}
+      renderZones();
+      renderContacts();
+      applyLock();
+    }
+
+    loadSharedDataOnBoot();
   </script>
 </body>
 </html>
