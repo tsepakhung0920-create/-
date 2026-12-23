@@ -166,7 +166,7 @@
   <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.min.js"></script>
   <script>
     // 998877 的 SHA-256；若要改回你原本貼嘅 123456 雜湊，可替換下面字串
-    const ADMIN_HASH = "4178115f092c11bb72e3f6e49e840d20b34133e3281d7fc32e59f2a5b65934c4";
+  const ADMIN_HASH = "c7e9988d0ac79f466bf33b7bc5a8e31ebad2fe1f6e17c78919f5717acce44230";
     let unlocked = false, placingPin = false, follow = true, watchId = null;
     let activeZoneId = null, editingContactId = null;
     let userMarker, accCircle, lastPos = null, lastTarget = null;
@@ -324,13 +324,12 @@
       return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
     }
 async function verifyPassword(actionLabel) {
-  return true;
   const pw = prompt(`請輸入密碼以${actionLabel}：`);
-      if (!pw) return false;
-      if (await sha256(pw) === ADMIN_HASH) return true;
-      alert("密碼錯誤");
-      return false;
-    }
+  if (!pw) return false;
+  if (await sha256(pw) === ADMIN_HASH) return true;
+  alert("密碼錯誤");
+  return false;
+}
 
     function renderZones() {
       Object.values(markers).forEach(m => map.removeLayer(m));
