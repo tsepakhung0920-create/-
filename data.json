@@ -1,5 +1,24 @@
 {
-  "zones": [],
+  "zones": [
+    {
+      "id": "z_1797994979961",
+      "code": "113",
+      "lat": 22.300055615553205,
+      "lng": 113.9571261405945,
+      "color": "#16a34a",
+      "purpose": "123",
+      "owner": "456",
+      "emergencyName": "",
+      "phone": "",
+      "desc": "789",
+      "completion": "",
+      "inlet": "",
+      "pump": "786",
+      "closedLoop": "",
+      "tempTank": "",
+      "pdfUrl": ""
+    }
+  ],
   "contacts": [],
   "shapes": {
     "type": "FeatureCollection",
